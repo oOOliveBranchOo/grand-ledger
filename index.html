@@ -849,16 +849,16 @@
     <div class="form-group">
       <label class="form-label">Pay Frequency</label>
       <select id="set-pay-freq" onchange="updatePayFreqLabel()">
-        <option value="monthly">Monthly amount</option>
-        <option value="biweekly">Biweekly paycheck (every 2 weeks)</option>
-        <option value="annual">Annual salary</option>
+        <option value="monthly">Estimated monthly amount</option>
+        <option value="biweekly">Estimated biweekly paycheck</option>
+        <option value="annual">Estimated annual income</option>
       </select>
     </div>
     <div class="form-group">
-      <label class="form-label" id="set-income-label">Monthly amount you receive ($)</label>
+      <label class="form-label" id="set-income-label">Estimated monthly amount ($)</label>
       <div class="row"><input type="number" id="set-income" value="" placeholder="0.00" step="0.01" oninput="updateIncomePreview()"><button class="btn-silver" onclick="updateIncome()">Revise</button></div>
     </div>
-    <div class="banner banner-blush" style="margin-bottom:0;font-size:12px;" id="set-income-computed">This is the usual month, used until you log real paychecks. Log each check under Income, cents included. The budget does not change. Extra pay stays in the leftover, not in a transfer to savings.</div>
+    <div class="banner banner-blush" style="margin-bottom:0;font-size:12px;" id="set-income-computed">The annual income here is an estimation for the budget. Logging a real bi-weekly paycheck under Income does not change this amount or the budget lines. Until those paychecks are logged, the month uses this estimation.</div>
   </div>
 
   <div class="card">
@@ -1262,7 +1262,7 @@ function renderDash() {
   var noteEl=document.getElementById('d-income-note');
   var noteBits=[];
   if(pays.count) noteBits.push(pays.count+' paycheck'+(pays.count===1?'':'s')+' totaling '+fmtD(pays.total));
-  else if(APP.income) noteBits.push('using the usual monthly amount until paychecks are logged');
+  else if(APP.income) noteBits.push('using the estimation until the real bi-weekly paychecks are logged');
   if(sideInc>0) noteBits.push(fmtD(sideInc)+' in side income');
   if(noteBits.length){ noteEl.style.display=''; noteEl.textContent='✦ '+noteBits.join(' · '); }
   else { noteEl.style.display='none'; }
@@ -2414,19 +2414,24 @@ function recalcIncome(){
   APP.saveMonthly=0;
   APP.income=monthly;
 }
+function approxAnnual(f, v){
+  var yearly = f==='biweekly' ? v*26 : f==='annual' ? v : v*12;
+  return Math.round(yearly*100)/100;
+}
 function updatePayFreqLabel(){
   var f=document.getElementById('set-pay-freq').value;
   var lbl=document.getElementById('set-income-label');
-  lbl.textContent = f==='biweekly' ? 'Biweekly paycheck you receive ($)' : f==='annual' ? 'Annual pay you receive ($)' : 'Monthly amount you receive ($)';
+  lbl.textContent = f==='biweekly' ? 'Estimated biweekly paycheck ($)' : f==='annual' ? 'Estimated annual income ($)' : 'Estimated monthly amount ($)';
   updateIncomePreview();
 }
 function updateIncomePreview(){
   var f=document.getElementById('set-pay-freq').value;
   var v=parseFloat(document.getElementById('set-income').value)||0;
   var monthly=Math.round(v*payFreqFactor(f)*100)/100;
+  var yearly=approxAnnual(f, v);
   var el=document.getElementById('set-income-computed');
-  if(v>0) el.textContent='✦ Usual month: '+fmtD(monthly)+'. A month with logged paychecks uses those exact amounts instead. The budget lines stay put.';
-  else el.textContent='Set a usual month here, or skip it and log each paycheck under Income. Cents count. Extra pay becomes leftover savings, not a transfer.';
+  if(v>0) el.textContent='✦ Estimated annual income: '+fmtD(yearly)+', about '+fmtD(monthly)+' a month. This is an estimation for the budget only. Logging a real bi-weekly paycheck does not change this amount or the budget lines. Until those paychecks are logged, the month uses this estimation.';
+  else el.textContent='The annual income here is an estimation for the budget. Logging a real bi-weekly paycheck under Income does not change this amount or the budget lines. Until those paychecks are logged, the month uses this estimation.';
 }
 function updateIncome(){
   var f=document.getElementById('set-pay-freq').value;
